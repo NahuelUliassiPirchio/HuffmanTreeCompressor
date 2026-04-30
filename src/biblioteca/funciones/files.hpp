@@ -27,8 +27,11 @@ void seek(FILE* f, int n)
 template<typename T>
 int fileSize(FILE* f)
 {
+   long savedPos = ftell(f);
    fseek (f,0, SEEK_END);
-   return ftell (f)/ sizeof(T);
+   int size = ftell(f) / sizeof(T);
+   fseek(f, savedPos, SEEK_SET);
+   return size;
 }
 
 template<typename T>

@@ -48,6 +48,14 @@ T listRemoveFirst(List<T>& lst)
    return removeFirst<T>(lst.t);
 }
 
+template<typename T>
+T* listRemoveFirst2(List<T>& lst)
+{
+   T* t = new T();
+   *t = removeFirst<T>(lst.t);
+   return t;
+}
+
 template<typename T,typename K>
 T* listFind(List<T> lst,K k,int cmpTK(T,K))
 {

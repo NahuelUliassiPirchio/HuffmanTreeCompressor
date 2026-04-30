@@ -19,8 +19,8 @@ template<typename K,typename V>
 Map<K,V> map()
 {
    Map<K,V> m;
-   m.keys = array<K>();
-   m.val = array<V>();
+   m.keys = ::array<K>();
+   m.val = ::array<V>();
    m.pos = -1;
    return m;
 }

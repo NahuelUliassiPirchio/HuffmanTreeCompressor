@@ -18,7 +18,7 @@ BitWriter bitWriter(FILE* f){
 	BitWriter bw;
 	bw.f = f;
 	bw.pos = 7;
-	bw.arr = new int[7];
+	bw.arr = new int[8](); // 8 positions (bits 0..7), zero-initialized
 	return bw;
 }
 

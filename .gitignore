@@ -1,0 +1,26 @@
+# Build artifacts
+build/
+Debug/
+Release/
+
+# Eclipse / CDT project metadata (kept out of public portfolio)
+.cproject
+.project
+.settings/
+
+# Local test files
+*.huf
+*.tmp
+sample.txt
+sample_copy.txt
+big.txt
+big_copy.txt
+tiny.txt
+huffman_copy.exe
+
+# Editors / OS junk
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

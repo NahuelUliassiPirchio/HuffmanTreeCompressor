@@ -28,7 +28,7 @@ Array<T> array(int cap)
 template<typename T>
 Array<T> array()
 {
-   return array<T>(50);
+   return ::array<T>(50);
 }
 
 template<typename T>

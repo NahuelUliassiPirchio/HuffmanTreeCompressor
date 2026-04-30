@@ -12,6 +12,7 @@
 #include "biblioteca/tads/Queue.hpp"
 #include "biblioteca/tads/Coll.hpp"
 #include "biblioteca/tads/BitWriter.hpp"
+#include "biblioteca/tads/BitReader.hpp"
 #include "biblioteca/tads/huffman/HuffmanSetup.hpp"
 using namespace std;
 
@@ -42,7 +43,7 @@ int cmpHuffmanTreeInfo(HuffmanTreeInfo a, HuffmanTreeInfo b)
 // paso 2 - crear la lista y ordenarla
 List<HuffmanTreeInfo> paso2(InfoByte arr[])
 {
-   List<HuffmanTreeInfo> ret = list<HuffmanTreeInfo>();
+   List<HuffmanTreeInfo> ret = ::list<HuffmanTreeInfo>();
 
    for( int i = 0; i<256; i++ )
    {
@@ -85,9 +86,9 @@ void paso4(InfoByte arr[], HuffmanTreeInfo* raiz)
    }
 }
 
-unsigned char cantidadCaract(InfoByte arr[])
+int cantidadCaract(InfoByte arr[])
 {
-   unsigned char t = 0;
+   int t = 0;
    for( int i = 0; i<256; i++ )
    {
       if( arr[i].n>0 )
@@ -112,7 +113,9 @@ void paso5(string nomArchOri, InfoByte arr[])
 
    FILE* f = fopen(nomArchComp.c_str(),"w+b");
    BitWriter bw = bitWriter(f);
-   unsigned char t = cantidadCaract(arr);
+   int cant = cantidadCaract(arr);
+
+   unsigned char t = (cant == 256) ? 0 : (unsigned char) cant;
    write<unsigned char>(f,t);
    for( int c = 0; c<256; c++ )
    {
@@ -161,13 +164,13 @@ void comprimir(string nomArchOri)
 
 void construirArbol(FILE* f,HuffmanTreeInfo* aux)
 {
-   BitReader br = bitReader(f);
-
    unsigned char c = read<unsigned char>(f); //char de hoja
    	int lcod = (int) read<unsigned char>(f); // su longitud
-//   	cout<< c<<" --- "<<lcod<<"  ";
 
-  	int a = lcod%8==0 ? lcod: ((lcod/8)+1)*8; //quiero el siguiente múltiplo de 8 mayor a lcod, de esta forma ignoro los ceros de bitWriterFlush
+   BitReader br = bitReader(f);
+
+
+  	int a = lcod%8==0 ? lcod: ((lcod/8)+1)*8; //quiero el siguiente mï¿½ltiplo de 8 mayor a lcod, de esta forma ignoro los ceros de bitWriterFlush
    	for(int i = 0; i<a ; i++){
 
    		int bit = bitReaderRead(br);
@@ -201,15 +204,16 @@ void descomprimir(string nomArchCompr)
 {
    FILE* f = fopen(nomArchCompr.c_str(),"r+b");
 
-   HuffmanTreeInfo* raiz = huffmanTreeInfo(257,0,NULL,NULL); //raíz del árbol a reconstruir
+   HuffmanTreeInfo* raiz = huffmanTreeInfo(257,0,NULL,NULL); //raï¿½z del ï¿½rbol a reconstruir
    HuffmanTreeInfo* aux = huffmanTreeInfo(257,0,NULL,NULL); //auxiliar para recorrer
 
    int cantHojas = read<unsigned char>(f);
+   if (cantHojas == 0) cantHojas = 256; // 0 encodea el caso de 256-hojas entero
    for(int i = 1; i<=cantHojas ; i++){ //se recorren todas las hojas grabadas
 		raiz->n=256+i;
 		aux = raiz;
 
-		construirArbol(f,aux); //Construye una rama del árbol hasta la hoja que toca
+		construirArbol(f,aux); //Construye una rama del ï¿½rbol hasta la hoja que toca
 	}
 
    unsigned int lonOri = read<unsigned int>(f);//longitud original
@@ -223,7 +227,7 @@ void descomprimir(string nomArchCompr)
    int bit = 0;
    unsigned int i = 0;
    aux=raiz;
-   while(i<lonOri){ //recorro el árbol las veces necesarias para reconstruir la longitud original, la i se suma solo cuando llega a una hoja
+   while(i<lonOri){ //recorro el ï¿½rbol las veces necesarias para reconstruir la longitud original, la i se suma solo cuando llega a una hoja
 
 	   bit=bitReaderRead(br);
 
@@ -236,8 +240,8 @@ void descomprimir(string nomArchCompr)
 	   if(aux->left==NULL && aux->right==NULL){
 		   //ESTOY EN UNA HOJA
 		   write<char>(reconstruccion,aux->c);
-		   i++; //un caracter más reconstruído
-		   aux=raiz;//vuelvo a la raiz del árbol para seguir recorriendo
+		   i++; //un caracter mï¿½s reconstruï¿½do
+		   aux=raiz;//vuelvo a la raiz del ï¿½rbol para seguir recorriendo
 	   }
    }
 
