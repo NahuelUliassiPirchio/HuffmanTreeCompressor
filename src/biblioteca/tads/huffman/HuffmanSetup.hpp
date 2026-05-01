@@ -40,8 +40,8 @@ struct HuffmanTree
 HuffmanTree huffmanTree(HuffmanTreeInfo* root)
 {
    HuffmanTree tu;
-   tu.pila = stack<HuffmanTreeInfo*>();
-   tu.pilaCod = stack<string>();
+   tu.pila = ::stack<HuffmanTreeInfo*>();
+   tu.pilaCod = ::stack<string>();
    stackPush<HuffmanTreeInfo*>(tu.pila,root);
    stackPush<string>(tu.pilaCod,"");
    return tu;

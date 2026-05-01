@@ -22,6 +22,8 @@ struct InfoByte
    string cod = "";
 };
 
+#include "JsonExporter.hpp"
+
 // paso 1 - contar cuantas veces aparece cada byte
 void paso1(string nomArchOri, InfoByte arr[])
 {
@@ -58,7 +60,7 @@ List<HuffmanTreeInfo> paso2(InfoByte arr[])
 }
 
 // paso 3 - convertir la lista en arbol
-HuffmanTreeInfo* paso3(List<HuffmanTreeInfo> lst)
+HuffmanTreeInfo* paso3(List<HuffmanTreeInfo> lst, JsonExporter* jex = nullptr)
 {
    int i = 256;
    HuffmanTreeInfo* h1 = listRemoveFirst2<HuffmanTreeInfo>(lst);
@@ -66,6 +68,7 @@ HuffmanTreeInfo* paso3(List<HuffmanTreeInfo> lst)
    {
       HuffmanTreeInfo* h2 = listRemoveFirst2<HuffmanTreeInfo>(lst);
       HuffmanTreeInfo* x = huffmanTreeInfo(i,(h1->n+h2->n),h2,h1);
+      if (jex) jexAddMerge(*jex, h2, h1, x);
       listOrderedInsert<HuffmanTreeInfo>(lst,*x,cmpHuffmanTreeInfo);
       i++;
       h1 = listRemoveFirst2<HuffmanTreeInfo>(lst);
@@ -142,21 +145,33 @@ void paso5(string nomArchOri, InfoByte arr[])
    fclose(f);
 }
 
-void comprimir(string nomArchOri)
+void comprimir(string nomArchOri, string exportPath = "")
 {
    InfoByte arr[256];
 
    // paso 1 - contar cuantas veces aparece cada byte
    paso1(nomArchOri,arr);
 
+   bool doExport = !exportPath.empty();
+   JsonExporter jex;
+   if (doExport) {
+      jex = jexCreate();
+      jexAddFreqTable(jex, arr);
+   }
+
    // paso 2 - crear la lista y ordenarla
    List<HuffmanTreeInfo> lista = paso2(arr);
 
    // paso 3 - convertir la lista en arbol
-   HuffmanTreeInfo* raiz = paso3(lista);
+   HuffmanTreeInfo* raiz = paso3(lista, doExport ? &jex : nullptr);
 
    // paso 4 - recorrer el arbol y guardar los codigos en el array
    paso4(arr,raiz);
+
+   if (doExport) {
+      jexAddCodeTable(jex, arr);
+      jexWriteToFile(jex, exportPath);
+   }
 
    // paso 5 - recorrer el archivo original y grabar bit x bit el archivo comprimido
    paso5(nomArchOri,arr);
@@ -252,12 +267,19 @@ void descomprimir(string nomArchCompr)
 
 int main(int argc, char** argv)
 {
-   // nombre del archivo con el que voy a trabajar
-   string nomArch = argv[1];
+   string exportPath = "";
+   string nomArch;
 
-   if( !endsWith(nomArch,".huf") ) //comprimo o descomprimo??
+   if (argc == 4 && string(argv[1]) == "--export") {
+      exportPath = argv[2];
+      nomArch    = argv[3];
+   } else {
+      nomArch = argv[1];
+   }
+
+   if( !endsWith(nomArch,".huf") )
    {
-      comprimir(nomArch);
+      comprimir(nomArch, exportPath);
    }
    else
    {
