@@ -170,6 +170,7 @@ void comprimir(string nomArchOri, string exportPath = "")
 
    if (doExport) {
       jexAddCodeTable(jex, arr);
+      jexAddInput(jex, nomArchOri, arr);
       jexWriteToFile(jex, exportPath);
    }
 

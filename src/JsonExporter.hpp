@@ -92,6 +92,44 @@ void jexAddCodeTable(JsonExporter& jex, InfoByte arr[256]) {
     jex.buf += "]}";
 }
 
+// MAX_INPUT_DISPLAY: cap how many bytes are exported (keeps JSON manageable).
+// Increase this if you want to animate longer messages.
+static const int JEX_MAX_INPUT = 80;
+
+void jexAddInput(JsonExporter& jex, const std::string& filePath, InfoByte arr[256]) {
+    FILE* f = fopen(filePath.c_str(), "r+b");
+    if (!f) return;
+
+    std::string bytesArr   = "[";
+    std::string charsArr   = "[";
+    std::string encodedBits;
+    bool first = true;
+    int  count = 0;
+
+    unsigned char byte;
+    while (count < JEX_MAX_INPUT && fread(&byte, 1, 1, f) == 1) {
+        if (!first) { bytesArr += ","; charsArr += ","; }
+        first = false;
+        bytesArr += std::to_string(byte);
+        if (jexIsPrintable(byte))
+            charsArr += "\"" + jexEscapeChar(byte) + "\"";
+        else
+            charsArr += "null";
+        encodedBits += arr[byte].cod;
+        count++;
+    }
+    fclose(f);
+
+    bytesArr += "]";
+    charsArr += "]";
+
+    jexBeginStep(jex, "input");
+    jex.buf += ",\"bytes\":"       + bytesArr;
+    jex.buf += ",\"chars\":"       + charsArr;
+    jex.buf += ",\"encodedBits\":\"" + encodedBits + "\"";
+    jex.buf += "}";
+}
+
 void jexWriteToFile(JsonExporter& jex, const std::string& path) {
     jex.buf += "\n  ]\n}\n";
     std::ofstream f(path);
