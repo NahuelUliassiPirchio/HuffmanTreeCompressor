@@ -133,7 +133,73 @@ class HuffmanAnimation(MovingCameraScene):
             run_time=1.8,
         )
         self.wait(0.5)
+
+        # scan through the message and count frequencies
+        self._phase_count_frequencies(input_step, char_color, msg_mobs)
+
         self.play(FadeOut(lbl), FadeOut(msg_mobs))
+
+    def _phase_count_frequencies(self, input_step, char_color, msg_mobs):
+        """Scan the message with a cursor and animate incrementing frequency counters."""
+        input_bytes = input_step["bytes"]
+        input_chars = input_step["chars"]
+        byte_to_ch  = {b: c for b, c in zip(input_bytes, input_chars)}
+
+        # unique bytes in order of first appearance
+        unique_bytes = list(dict.fromkeys(input_bytes))
+
+        # build a counter box per unique character
+        freq_counts = {b: 0 for b in unique_bytes}
+        count_texts = {}   # byte_val -> the Text mob holding the running count
+
+        counter_group = VGroup()
+        for b in unique_bytes:
+            col    = char_color.get(b, WHITE)
+            ch_str = char_label(b, byte_to_ch.get(b) or "")
+            sq     = Square(side_length=0.46, color=col, fill_color=col,
+                            fill_opacity=0.12, stroke_width=1.5)
+            char_t = Text(ch_str, font_size=13, color=col, weight=BOLD)
+            count_t = Text("0", font_size=13, color=WHITE)
+            char_t.move_to(sq.get_center() + UP * 0.10)
+            count_t.move_to(sq.get_center() + DOWN * 0.10)
+            count_texts[b] = count_t
+            counter_group.add(VGroup(sq, char_t, count_t))
+
+        counter_group.arrange(RIGHT, buff=0.14)
+        cam_w = self.camera.frame.get_width()
+        if counter_group.get_width() > cam_w - 1:
+            counter_group.scale((cam_w - 1) / counter_group.get_width())
+
+        count_y = msg_mobs.get_bottom()[1] - 0.70
+        counter_group.move_to([0, count_y, 0])
+
+        freq_lbl = Text("Counting frequencies…", font_size=16, color=GRAY_A)
+        freq_lbl.next_to(counter_group, UP, buff=0.10)
+
+        self.play(FadeIn(freq_lbl), FadeIn(counter_group), run_time=0.5)
+
+        cursor = SurroundingRectangle(msg_mobs[0], color=WHITE, buff=0.04, stroke_width=1.5)
+        self.play(Create(cursor), run_time=0.3)
+
+        for i, b in enumerate(input_bytes):
+            col = char_color.get(b, WHITE)
+            freq_counts[b] += 1
+
+            old_t = count_texts[b]
+            new_t = Text(str(freq_counts[b]), font_size=13, color=col)
+            new_t.move_to(old_t)
+
+            self.play(
+                cursor.animate.move_to(msg_mobs[i].get_center()),
+                msg_mobs[i][0].animate.set_fill(col, opacity=0.50),
+                Transform(old_t, new_t),
+                run_time=0.20,
+            )
+            self.play(msg_mobs[i][0].animate.set_fill(col, opacity=0.12), run_time=0.10)
+
+        self.play(FadeOut(cursor), run_time=0.3)
+        self.wait(0.6)
+        self.play(FadeOut(freq_lbl), FadeOut(counter_group), run_time=0.4)
 
     def _phase_freq_table(self, leaves, mobs, title):
         sub = self._sub(title, "Character frequencies")
@@ -159,6 +225,9 @@ class HuffmanAnimation(MovingCameraScene):
             self.edge_mobs[(pid, lid)] = le
             self.edge_mobs[(pid, rid)] = re
 
+            l_lbl = self._edge_bit_label(nodes[pid]["pos"], nodes[lid]["pos"], "0", C_BIT_L)
+            r_lbl = self._edge_bit_label(nodes[pid]["pos"], nodes[rid]["pos"], "1", C_BIT_R)
+
             lc = char_color.get(lid, C_INT)
             rc = char_color.get(rid, C_INT)
 
@@ -169,6 +238,7 @@ class HuffmanAnimation(MovingCameraScene):
             )
             self.play(
                 Create(le), Create(re),
+                FadeIn(l_lbl), FadeIn(r_lbl),
                 FadeIn(mobs[pid], scale=0.4),
                 mobs[lid][0].animate.set_color(lc),
                 mobs[rid][0].animate.set_color(rc),
@@ -412,6 +482,17 @@ class HuffmanAnimation(MovingCameraScene):
             circle = Circle(radius=0.28, color=C_INT, fill_color=C_INT, fill_opacity=0.18, stroke_width=2)
             inner  = Text(str(node["freq"]), font_size=14, color=WHITE)
         return VGroup(circle, inner)
+
+    def _edge_bit_label(self, p_pos, c_pos, bit_str, color):
+        """Small 0/1 label near the parent end of a tree edge, offset to the side."""
+        t = 0.28
+        mid = (1 - t) * p_pos + t * c_pos
+        d   = c_pos - p_pos
+        norm = np.sqrt(d[0] ** 2 + d[1] ** 2)
+        perp = (np.array([-d[1], d[0], 0]) / norm * 0.16) if norm > 0 else np.zeros(3)
+        lbl  = Text(bit_str, font_size=10, color=color)
+        lbl.move_to(mid + perp)
+        return lbl
 
     def _sub(self, title, text):
         t = Text(text, font_size=19, color=GRAY_A)
