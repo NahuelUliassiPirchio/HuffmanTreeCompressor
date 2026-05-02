@@ -16,6 +16,7 @@ The program reads a file, builds a Huffman tree from its byte frequencies, and p
 ```
 src/
   TP Huffman.cpp           # entry point: comprimir / descomprimir
+  JsonExporter.hpp         # --export flag: dumps algorithm steps to JSON
   Bit.hpp                  # small helper (getBit)
   biblioteca/
     funciones/             # generic helpers (strings, files, lists, arrays, tokens)
@@ -24,6 +25,8 @@ src/
       BitWriter.hpp        # write bits to a FILE*
       huffman/
         HuffmanSetup.hpp   # tree node + iterative pre-order traversal
+animation/
+  huffman.py               # Manim animation that consumes the JSON export
 Makefile                   # one-line build
 ```
 
@@ -74,6 +77,38 @@ For larger inputs the savings become visible:
 | --------------------------- | --------: | ---------: | -----: |
 | Repeated Lorem Ipsum (30KB) |    30,000 |     15,606 |  ~52%  |
 | `huffman.exe` (binary)      |   186,655 |    134,354 |  ~72%  |
+
+## Visualization
+
+The `--export` flag makes the compressor dump every algorithm step (frequency table, tree merges, code table, encoded input) to a JSON file. A [Manim](https://www.manim.community/) script then consumes that JSON to produce a fully animated video.
+
+### Requirements
+
+```bash
+pip install manim
+```
+
+### Render
+
+```bash
+# 1. Build the compressor (if not already done)
+make
+
+# 2. Export algorithm steps for your input file
+echo "abracadabra" > demo.txt
+./build/huffman --export animation/steps.json demo.txt
+
+# 3. Render (low quality for a quick preview, high quality for the final video)
+cd animation
+manim -pql huffman.py HuffmanAnimation   # 480p preview
+manim -pqh huffman.py HuffmanAnimation   # 1080p60 final
+```
+
+The video is written to `animation/media/videos/huffman/<quality>/HuffmanAnimation.mp4`.
+
+The animation covers six phases: input message display → frequency counting → leaf nodes appear → tree construction (with 0/1 edge labels) → Huffman codes → encoding (char-by-char, bits colored by character) → decoding (bit-by-bit tree traversal).
+
+Use a short input (≤ 20 unique characters) for a readable tree.
 
 ## File format (`.huf`)
 
